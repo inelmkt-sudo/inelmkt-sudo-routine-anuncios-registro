@@ -187,6 +187,9 @@ Por cada anuncio de Meta con gasto en la semana, y por cada `ad_id` con leads au
 - Armar la fila A:R, más la fila `ORGÁNICO` por código si hubo leads orgánicos.
 - Si la llave existe, actualizar A:R de esa fila; si no, usar la primera fila libre. Releer la llave antes de escribir (regla 10).
 - D y F como texto con `'`. R = fecha y hora actual.
+- **Protección de cargas (regla obligatoria, ANUNCIOS N:Q y M):** las columnas M (Leads), N (Calientes), O (Tibios), P (Fríos) y Q (Sin clasificar) pueden contener una carga manual o histórica hecha desde otro archivo (CRM, export de Meta, matriz AGC). **Nunca reemplazar un valor existente por uno menor.** Antes de escribir una fila existente, comparar: si el M actual es mayor que el que calcularías, o si N+O+P ya suman más que lo que calcularías, **no escribir esa fila** y anotarlo en el resumen ("fila protegida: valor existente mayor"). Solo se escribe sobre filas con M=0 y N:Q vacías o en 0, o cuando el valor nuevo es mayor o igual al existente en cada columna.
+- **Protección en LEADS:** igual para `C`, `E` y `F`: no bajar un valor existente. Si la nota (`I`) dice "Cargado desde" o "carga única", no reescribir C/E/F de esa fila.
+- **Aviso:** el Sheet de Drive de algunos programas (p. ej. PE.EI.15-26.2) tiene muy pocos leads de Meta. Eso no significa que el programa tenga pocos leads: en ese caso la protección evita borrar lo ya cargado. Listar en el resumen los programas donde el Sheet tenga menos leads que ANUNCIOS.
 
 ### PASO 6 — Escribir GASTOS
 Por cada `campaign_id` × semana presente en ANUNCIOS (excepto `ORGÁNICO`):
