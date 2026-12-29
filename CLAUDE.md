@@ -1,7 +1,7 @@
 # Routine: Registro semanal por anuncio → ANUNCIOS + GASTOS (Excel Maestro MKT)
 
 ## Objetivo
-Registrar el corte semanal de **LEADS** (arribos, calientes, tibios y atención ≤24h, una fila por código y semana) y, una fila por **anuncio × semana**, el gasto y los resultados de Meta Ads de los programas del Intake activo en la hoja `ANUNCIOS` del Excel Maestro, junto con los leads de cada anuncio y su temperatura (caliente / tibio / frío). `GASTOS` no recibe valores de Meta: recibe **fórmulas que suman desde ANUNCIOS** por campaña y semana. Meta es la fuente única del gasto y se escribe una sola vez.
+Registrar el corte semanal de **LEADS** (arribos, calientes, tibios y atención ≤24h, una fila por código y semana) y, una fila por **anuncio × semana**, el gasto y los resultados de Meta Ads de los programas con campaña activa en la hoja `ANUNCIOS` del Excel Maestro, junto con los leads de cada anuncio y su temperatura (caliente / tibio / frío). `GASTOS` no recibe valores de Meta: recibe **fórmulas que suman desde ANUNCIOS** por campaña y semana. Meta es la fuente única del gasto y se escribe una sola vez.
 
 La pregunta de negocio que esto responde es: *"este anuncio está caro, pero ¿trae calientes o no?"*. La responde la columna `AG Veredicto` de ANUNCIOS, que el Excel calcula solo.
 
@@ -38,7 +38,7 @@ IDs en `.env.example`.
 ## Estructura de las hojas
 
 ### PROGRAMAS (solo lectura)
-Encabezados en la fila 5, datos desde la fila 6. Usar las columnas **Código** e **Intake**. **Por ahora se procesa solo "Intake 3"** (decisión del usuario). Para sumar otro intake hay que ampliar la ruta del PASO 4.
+Encabezados en la fila 5, datos desde la fila 6. Usar las columnas **Código**, **Intake**, **Inicio campaña** y **Fin campaña**. **Ya no se procesa un intake fijo**: cada corrida toma los programas con campaña activa (ver PASO 1). Los intakes se identifican por la columna Intake y por el año del código (`-26.` = 2026, `-27.` = 2027).
 
 ### ANUNCIOS (encabezados fila 5, datos 6–3005)
 | Col | Campo | Quién |
@@ -109,7 +109,7 @@ Los nombres de los anuncios en Meta son libres (ej. `Video documental 2`, `Temar
 `hoy`, `lunes_actual`, `lunes_anterior = lunes_actual - 7`, `domingo_anterior = lunes_actual - 1`. Calcular el serial de Excel de cada lunes.
 
 ### PASO 1 — Códigos y estado del Excel
-1. Leer PROGRAMAS `A5:AZ305` y ubicar las columnas por encabezado. `codigos` = códigos del Intake activo.
+1. Leer PROGRAMAS `A5:AZ305` y ubicar las columnas por encabezado. **`codigos` = programas con campaña activa**: `Inicio campaña` ≤ fin de la semana que se procesa **y** (`Fin campaña` vacío **o** `Fin campaña` ≥ lunes de la semana anterior − 14 días). Si `Inicio campaña` está vacío, omitir el programa y anotarlo. Esto incluye varios intakes a la vez; no filtrar por el texto de Intake. Si `Fin campaña` está vacío, usar `Fin clases` + 7 días como cierre.
 2. Leer ANUNCIOS `A6:R3005` y GASTOS `A6:O805` con `select_fields:["values"]`. Construir los índices llave → fila y la lista de filas libres.
 3. Leer CONFIG `AC5:AF11` (nomenclatura).
 
@@ -128,15 +128,15 @@ time_range: {"since":"<lunes>","until":"<domingo o hoy>"}
 - Objetivo para GASTOS: `WhatsApp` si es mensajería, si no `Formulario`.
 
 ### PASO 3 — Leads por anuncio (Google Drive)
-1. `search_files` con `parentId = '1eNKQ0NQwQpLltPsNnda9_IiPhUd5YvPf'` y paginar. Por cada código, el Sheet cuyo título es el código. Si no existe, ese código no tiene leads: M=0, N..Q=0 y anotarlo en el resumen.
+1. **Carpetas de Sheets de leads** (Google Drive; hay una por intake y pueden sumarse más, ver `.env.example`): `1eNKQ0NQwQpLltPsNnda9_IiPhUd5YvPf` (Intake 3 2026) y `1NDs6fAJTyag47mazTBf6KPK924ZFrYOf` (Intake 1 2027). Con `search_files` y `parentId = '<carpeta>'`, paginar cada una. **Cada Sheet tiene un título que EMPIEZA con el código** (ej. `PE.EI.04-27.1 ETAP`, `CE.EI.01-27.1 Modelamiento Financiero`), no es el código exacto: comparar normalizando (mayúsculas, sin espacios, y `.` o `-` indistintos antes de `.1`/`.2`). Ignorar los Sheets cuyo título contenga "Ficha de Matrícula", "Formulario IEEE", "Evaluación diagnóstica" o "Interesados". Si un código no aparece en ninguna carpeta, buscarlo con `search_files` por `title contains '<código>'` y tipo hoja de cálculo antes de darlo por inexistente. Si no existe, ese código no tiene leads: M=0, N..Q=0 y anotarlo en el resumen. Si el Sheet existe pero no tiene encabezados (vacío), anotar "Sheet sin conectar".
 2. Leer el Sheet completo, preferentemente exportado a CSV. Mapear las columnas por encabezado: `id`, `created_time`, `ad_id`, `ad_name`, `campaign_id`, `is_organic`, `platform`, `email`.
 3. Filtrar por `created_time` dentro de la semana (ISO con zona horaria -05:00) y descartar los leads de prueba.
 4. `ad_id` viene como `ag:123…` o `123…`: quitar el prefijo antes de cruzar con el `id` de Meta. Si no hay `ad_id`, o `is_organic=true`, el lead va a la fila `ORGÁNICO` del código.
 
 ### PASO 4 — Temperatura (Consolidado de leads AMG)
 La carpeta MKT CODE ya no se usa. La clasificación vive en el drive de TI (`TI_DRIVE_ID`), en un Excel por programa:
-`/INEL/Institute/Open Live/2026/Intake 3/<CÓDIGO>_<Nombre>/02_AMG/Consolidado Leads/<archivo>.xlsx`
-1. Listar `/INEL/Institute/Open Live/2026/Intake 3` con Composio `ONE_DRIVE_LIST_FOLDER_CHILDREN` (`drive_id` = TI, `folder_path`). Tomar la carpeta cuyo nombre empieza con el código, entrar a `02_AMG` y luego a `Consolidado Leads` (con `folder_item_id`), y tomar el `.xlsx` más reciente (nunca un `.xlsx.url`).
+`/INEL/Institute/Open Live/<AÑO>/Intake <N>/<CÓDIGO>_<Nombre>/02_AMG/Consolidado Leads/<archivo>.xlsx`
+1. **Ubicar la carpeta del programa por su código, en cualquier intake:** listar `/INEL/Institute/Open Live`, y dentro de `2026` y `2027` (y el año que corresponda al código: `-27.` → 2027) cada carpeta `Intake <N>`, con Composio `ONE_DRIVE_LIST_FOLDER_CHILDREN` (`drive_id` = TI, `folder_path`). Tomar la carpeta cuyo nombre empieza con el código, **normalizando guion y punto** (en `Intake 1 2027` hay una carpeta `PE.EI.10.27.1_...` para el código `PE.EI.10-27.1`). Entrar a `02_AMG` y luego a `Consolidado Leads` (con `folder_item_id`), y tomar el `.xlsx` más reciente (nunca un `.xlsx.url`). Para la atención (PASO 4-ter) usar `03_AGC` de esa misma carpeta.
 2. **Ignorar por completo los archivos `.xlsx.url`**: son accesos directos que se copiaron del original. No abrirlos, no seguirlos y no editarlos. Usar solo el `.xlsx` real de la carpeta. Si no hay ninguno, ese código va a `Sin clasificar` y se anota en el resumen.
 3. Leer las hojas CALIENTE, TIBIO y FRIO con `EXCEL_GET_WORKSHEET_USED_RANGE` (encabezado en la fila 1). Columnas por nombre: **`Correo`** y **`TIPO`**. La temperatura sale de la **columna TIPO**, no de la pestaña.
 4. Normalizar el correo (`strip().lower()`) y cruzarlo con los leads del Sheet. Sin cruce = `Sin clasificar`. Si un correo aparece repetido, usar la temperatura más caliente.

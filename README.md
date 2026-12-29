@@ -5,10 +5,10 @@ Registra cada semana, **por anuncio**, el gasto y los leads de Meta Ads en la ho
 Responde: **"este anuncio está caro, pero ¿trae calientes o no?"** (columna `Veredicto` de ANUNCIOS).
 
 ## Qué hace
-1. Lee los códigos de **Intake 3** en `PROGRAMAS`.
+1. Lee los programas con **campaña activa** en `PROGRAMAS` (cualquier intake).
 2. Meta Ads (solo lectura): gasto y resultados por anuncio, semana anterior y semana en curso.
 3. Google Drive: leads por `ad_id` desde el Sheet de cada código.
-4. Consolidado de leads de AMG de cada programa (drive de TI, `Intake 3/<código>/02_AMG/Consolidado Leads`): temperatura (columna TIPO) cruzada por **correo**.
+4. Consolidado de leads de AMG de cada programa (drive de TI, `Open Live/<año>/Intake <N>/<código>/02_AMG/Consolidado Leads`): temperatura (columna TIPO) cruzada por **correo**.
 5. Corte semanal en `LEADS` por código: leads, calientes y tibios (del consolidado de AMG) y atendidos ≤24h (de la matriz de atención `03_AGC`). Ventas y orgánicos no se escriben.
 6. Upsert en `ANUNCIOS` (Semana + ID anuncio) y en `GASTOS` (Semana + ID campaña, con fórmulas SUMIFS).
 
