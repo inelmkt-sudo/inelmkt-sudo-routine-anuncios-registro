@@ -109,7 +109,7 @@ Los nombres de los anuncios en Meta son libres (ej. `Video documental 2`, `Temar
 `hoy`, `lunes_actual`, `lunes_anterior = lunes_actual - 7`, `domingo_anterior = lunes_actual - 1`. Calcular el serial de Excel de cada lunes.
 
 ### PASO 1 — Códigos y estado del Excel
-1. Leer PROGRAMAS `A5:AZ305` y ubicar las columnas por encabezado. **`codigos` = programas con campaña activa**: `Inicio campaña` ≤ fin de la semana que se procesa **y** (`Fin campaña` vacío **o** `Fin campaña` ≥ lunes de la semana anterior − 14 días). Si `Inicio campaña` está vacío, omitir el programa y anotarlo. Esto incluye varios intakes a la vez; no filtrar por el texto de Intake. Si `Fin campaña` está vacío, usar `Fin clases` + 7 días como cierre.
+1. Leer PROGRAMAS `A5:AZ305` y ubicar las columnas por encabezado. **`codigos` = programas con campaña activa**: `Inicio campaña` ≤ fin de la semana que se procesa **y** (`Fin campaña` vacío **o** `Fin campaña` ≥ lunes de la semana anterior − 14 días). Si `Inicio campaña` está vacío, omitir el programa y anotarlo. Esto incluye varios intakes a la vez; no filtrar por el texto de Intake. Si `Fin campaña` está vacío, usar `Inicio clases` + 7 días como cierre (la pauta termina cuando empiezan las clases; **no** usar `Fin clases`, que mantendría activo un programa durante meses).
 2. Leer ANUNCIOS `A6:R3005` y GASTOS `A6:O805` con `select_fields:["values"]`. Construir los índices llave → fila y la lista de filas libres.
 3. Leer CONFIG `AC5:AF11` (nomenclatura).
 
@@ -126,6 +126,8 @@ time_range: {"since":"<lunes>","until":"<domingo o hoy>"}
 - **Resultados Meta**: si `results.indicator` contiene `messaging_conversation_started`, son conversaciones (`results.values[0].value`); si contiene `leadgen`, son leads (`lead`). No clasificar por `objective`: hay campañas de WhatsApp con objetivo `OUTCOME_SALES`.
 - Si `results` viene vacío en un anuncio de mensajería con gasto, repetir la consulta para ese anuncio con `breakdowns:["publisher_platform"]` y sumar.
 - Objetivo para GASTOS: `WhatsApp` si es mensajería, si no `Formulario`.
+- **Campañas que no son de programas del PROGRAMAS** (testeos `TS.`, masterclass `MS.`, asíncronos `CP.`, Ineldays, campañas generales) o de un código que no está en PROGRAMAS: omitirlas y listarlas en el resumen con su gasto, para que el equipo vea qué se dejó fuera.
+- **Anuncios con leads pero sin gasto en la cuenta de Meta** (pasa con PE.EI.10-27.1 BESS Brasil): registrarlos con gasto 0 y avisarlo en el resumen; probablemente la campaña corre en otra cuenta publicitaria.
 
 ### PASO 3 — Leads por anuncio (Google Drive)
 1. **Carpetas de Sheets de leads** (Google Drive; hay una por intake y pueden sumarse más, ver `.env.example`): `1eNKQ0NQwQpLltPsNnda9_IiPhUd5YvPf` (Intake 3 2026) y `1NDs6fAJTyag47mazTBf6KPK924ZFrYOf` (Intake 1 2027). Con `search_files` y `parentId = '<carpeta>'`, paginar cada una. **Cada Sheet tiene un título que EMPIEZA con el código** (ej. `PE.EI.04-27.1 ETAP`, `CE.EI.01-27.1 Modelamiento Financiero`), no es el código exacto: comparar normalizando (mayúsculas, sin espacios, y `.` o `-` indistintos antes de `.1`/`.2`). Ignorar los Sheets cuyo título contenga "Ficha de Matrícula", "Formulario IEEE", "Evaluación diagnóstica" o "Interesados". Si un código no aparece en ninguna carpeta, buscarlo con `search_files` por `title contains '<código>'` y tipo hoja de cálculo antes de darlo por inexistente. Si no existe, ese código no tiene leads: M=0, N..Q=0 y anotarlo en el resumen. Si el Sheet existe pero no tiene encabezados (vacío), anotar "Sheet sin conectar".
